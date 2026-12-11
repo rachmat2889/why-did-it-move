@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why Did It Move? — Solana token due-diligence agent</title>
+<meta name="description" content="Paste a Solana token address or ticker. Get live CoinGecko price, liquidity, holder and security data, a plain-language memo explaining the move, and a risk checklist.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">&#128200;</span>
+    <div>
+      <h1>Why Did It Move?</h1>
+      <p>Solana token due-diligence agent &middot; grounded in live CoinGecko data</p>
+    </div>
+  </div>
+  <button id="walletBtn" class="wallet-btn" type="button">Connect Phantom</button>
+</header>
+
+<main>
+  <section class="card search-card">
+    <label for="tokenInput">Token address or ticker</label>
+    <div class="search-row">
+      <input id="tokenInput" type="text" placeholder="e.g. DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 or BONK" spellcheck="false" autocomplete="off">
+      <button id="analyzeBtn" type="button">Analyze</button>
+    </div>
+    <div class="chips" aria-label="Try an example">
+      <span>Try:</span>
+      <button type="button" data-token="SOL">SOL</button>
+      <button type="button" data-token="BONK">BONK</button>
+      <button type="button" data-token="FARTCOIN">FARTCOIN</button>
+      <button type="button" data-token="WIF">WIF</button>
+    </div>
+    <p class="hint">Free, no sign-up. Data: CoinGecko API + GeckoTerminal (CoinGecko onchain) + Solana RPC.
+      <button id="settingsToggle" type="button" class="link-btn">Settings</button>
+    </p>
+    <div id="settingsPanel" class="settings hidden">
+      <label>CoinGecko API key <span class="muted">(optional — unlocks onchain top-holders; stored only in your browser)</span></label>
+      <div class="settings-row">
+        <select id="keyType" aria-label="Key type">
+          <option value="demo">Demo API key</option>
+          <option value="pro">Pro / Analyst API key</option>
+        </select>
+        <input id="apiKeyInput" type="password" placeholder="CG-... (never committed, never sent anywhere except api.coingecko.com)" autocomplete="off">
+        <button id="saveKeyBtn" type="button">Save</button>
+        <button id="clearKeyBtn" type="button" class="ghost-btn">Clear</button>
+      </div>
+      <p class="muted small">Without a key the app uses the free public CoinGecko and GeckoTerminal endpoints. Holder data comes from public Solana RPC (rate-limited); with a key it comes from the CoinGecko onchain top-holders endpoint.</p>
+    </div>
+  </section>
+
+  <section id="status" class="status hidden" role="status"></section>
+
+  <section id="results" class="hidden">
+    <div class="card token-head">
+      <img id="tokenImg" class="token-img hidden" alt="" referrerpolicy="no-referrer">
+      <div class="token-id">
+        <h2 id="tokenName">—</h2>
+        <p id="tokenMeta" class="muted">—</p>
+        <p class="token-links" id="tokenLinks"></p>
+      </div>
+      <div class="token-actions">
+        <button id="saveWatchBtn" type="button" class="ghost-btn hidden">+ Save to watchlist</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Live numbers <span class="muted small" id="dataTime"></span></h3>
+      <div class="stats" id="statsGrid"></div>
+      <p class="muted small">Sources:
+        <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a> &middot;
+        <a href="https://www.geckoterminal.com/" target="_blank" rel="noopener">GeckoTerminal</a> &middot;
+        Solana RPC. Every figure in the memo links to its source.
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>Price — last 14 days</h3>
+      <canvas id="chart" width="880" height="220"></canvas>
+      <p class="muted small" id="chartNote">Source: GeckoTerminal pool OHLCV.</p>
+    </div>
+
+    <div class="card memo-card">
+      <h3>The memo</h3>
+      <div id="memo"></div>
+      <p class="muted small">The memo is generated from the live figures above by fixed rules — no language model, no invented numbers. Where the app cannot know the cause of a move, it says so.</p>
+    </div>
+
+    <div class="card">
+      <h3>Risk checklist</h3>
+      <ul class="checklist" id="checklist"></ul>
+    </div>
+
+    <div class="card">
+      <h3>Top holders</h3>
+      <div id="holdersBox"></div>
+    </div>
+
+    <div class="card">
+      <h3>Top pools</h3>
+      <div class="table-wrap">
+        <table id="poolsTable">
+          <thead><tr><th>Pool</th><th>DEX</th><th>Price</th><th>24h change</th><th>24h volume</th><th>Liquidity</th><th>Created</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>Watchlist <span class="muted small" id="watchlistOwner"></span></h3>
+    <p id="watchlistHint" class="muted">Connect Phantom (top right) to save tokens to a watchlist tied to your wallet. Nothing is signed and no funds move.</p>
+    <ul class="watchlist" id="watchlist"></ul>
+  </section>
+
+  <section class="card">
+    <h3>How it works</h3>
+    <ol class="how">
+      <li><strong>Resolve.</strong> An address goes straight to GeckoTerminal; a ticker is resolved through the CoinGecko search API to its Solana mint address.</li>
+      <li><strong>Gather.</strong> Price, market cap, volume and 24h change from the CoinGecko API; pools, OHLCV and token info from GeckoTerminal (CoinGecko's onchain API); supply, mint/freeze authority and largest accounts from public Solana RPC.</li>
+      <li><strong>Explain.</strong> Fixed rules turn the figures into a plain-language memo. Every number links to the data behind it. If an endpoint fails, that figure shows as <em>data unavailable</em> — never a made-up value.</li>
+      <li><strong>Flag risk.</strong> Live mint authority, thin liquidity, concentrated holders and brand-new pools are called out in the checklist.</li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <p>Data by <a href="https://www.coingecko.com/" target="_blank" rel="noopener">CoinGecko</a> and
+  <a href="https://www.geckoterminal.com/" target="_blank" rel="noopener">GeckoTerminal</a>.
+  Built for the CoinGecko &times; Superteam "Long Tail" hackathon, AI Agents track. Not financial advice.</p>
+  <p class="muted small">Source code: <a href="https://github.com/rachmat2889/why-did-it-move" target="_blank" rel="noopener">github.com/rachmat2889/why-did-it-move</a> &middot; Prices are live market data and change constantly.</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
